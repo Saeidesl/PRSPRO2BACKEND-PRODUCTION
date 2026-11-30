@@ -6,29 +6,6 @@
 
 const Router = {
 
-  _runProcurementRead_: function(endpoint, callback) {
-    var startedAt = Date.now();
-    var diagnosticsStarted = false;
-    try {
-      if (typeof PerformanceDiagnostics !== 'undefined' &&
-          PerformanceDiagnostics &&
-          typeof PerformanceDiagnostics.beginRequest === 'function') {
-        PerformanceDiagnostics.beginRequest(endpoint);
-        diagnosticsStarted = true;
-      }
-      return callback();
-    } catch (error) {
-      if (diagnosticsStarted && typeof PerformanceDiagnostics.recordEndpointError === 'function') {
-        PerformanceDiagnostics.recordEndpointError(error);
-      }
-      throw error;
-    } finally {
-      if (diagnosticsStarted && typeof PerformanceDiagnostics.finishRequest === 'function') {
-        PerformanceDiagnostics.finishRequest(Date.now() - startedAt);
-      }
-    }
-  },
-
   requireAny: function(params, permissionCodes) {
     const user = AccessControlService.getCurrentUser(params || {});
 
@@ -215,14 +192,6 @@ const Router = {
         return EventService.workflowProgress(projectId, params);
       }
 
-      if (parts[3] === 'material-specifications') {
-        return MaterialPlanningService.listSpecifications(projectId, params);
-      }
-
-      if (parts[3] === 'material-calculations') {
-        return MaterialPlanningService.listCalculationHistory(projectId, params);
-      }
-
       if (parts[3] === 'details') {
         AccessControlService.require(params, 'EVENT_VIEW');
         if (parts[4] === 'page') {
@@ -356,10 +325,6 @@ const Router = {
         return FormService.listEventTypeForms(eventTypeId, params);
       }
 
-      if (parts[3] === 'procurement') {
-        AccessControlService.require(params, 'EVENT_TYPE_MANAGE');
-        return ProcurementEventIntegrationService.get(eventTypeId, params);
-      }
       if (parts[3]) {
         throw ErrorHandler.create(Constants.ERROR.NOT_FOUND, 'مسیر مورد نظر پیدا نشد.');
       }
@@ -483,43 +448,6 @@ const Router = {
       return ProjectService.dashboardLookups(params);
     }
 
-    // Include permission checks in endpoint timing. Authorization can perform
-    // several Google Sheets reads and must be visible in the same measurement.
-    if (path === '/procurement/workspace') {
-      return this._runProcurementRead_('/procurement/workspace', function() {
-        Router.requireAny(params, ['PROCUREMENT_VIEW', 'PROCUREMENT_MANAGE']);
-        return ProcurementService.workspace(params);
-      });
-    }
-
-    if (path === '/procurement/reports') {
-      return this._runProcurementRead_('/procurement/reports', function() {
-        Router.requireAny(params, ['REPORT_VIEW', 'PROCUREMENT_VIEW', 'PROCUREMENT_MANAGE']);
-        return ProcurementService.reports(params);
-      });
-    }
-
-    if (path === '/procurement/dashboard') {
-      return this._runProcurementRead_('/procurement/dashboard', function() {
-        Router.requireAny(params, ['PROCUREMENT_VIEW', 'PROCUREMENT_MANAGE']);
-        return ProcurementService.dashboard(params);
-      });
-    }
-
-    if (path === '/procurement/needs') {
-      return this._runProcurementRead_('/procurement/needs', function() {
-        Router.requireAny(params, ['PROCUREMENT_VIEW', 'PROCUREMENT_MANAGE']);
-        return ProcurementService.listNeeds(params);
-      });
-    }
-
-    if (path === '/procurement/orders') {
-      return this._runProcurementRead_('/procurement/orders', function() {
-        Router.requireAny(params, ['PROCUREMENT_VIEW', 'PROCUREMENT_MANAGE']);
-        return ProcurementService.listOrders(params);
-      });
-    }
-
     if (path === '/reports/projects') {
       AccessControlService.require(params, 'REPORT_VIEW');
       return ReportService.listReportProjects(params);
@@ -625,38 +553,6 @@ const Router = {
       );
     }
 
-
-    if (path === '/procurement/orders') {
-      AccessControlService.require(params, 'PROCUREMENT_MANAGE');
-      return ProcurementService.createOrder(body, params);
-    }
-
-    if (path === '/procurement/receipts/batch') {
-      AccessControlService.require(params, 'PROCUREMENT_MANAGE');
-      return ProcurementService.createReceiptsBatch(body, params);
-    }
-
-    if (path === '/procurement/receipts') {
-      AccessControlService.require(params, 'PROCUREMENT_MANAGE');
-      return ProcurementService.createReceipt(body, params);
-    }
-
-    const materialSpecCreateMatch = path.match(/^\/projects\/([^/]+)\/material-specifications$/);
-    if (materialSpecCreateMatch) {
-      const projectId = materialSpecCreateMatch[1];
-      try {
-        AccessControlService.require(params, 'PROJECT_EDIT');
-      } catch (permissionError) {
-        const user = AccessControlService.getCurrentUser(params || {});
-        const project = ProjectRepository.findById(projectId);
-        if (!project || String(project.TenantID) !== String(user.TenantID) ||
-            String(project.CreatedBy || '') !== String(user.ID || '')) {
-          throw permissionError;
-        }
-        AccessControlService.require(params, 'PROJECT_CREATE');
-      }
-      return MaterialPlanningService.createSpecification(projectId, body, params);
-    }
 
     const projectReferenceCopyMatch = path.match(/^\/projects\/([^/]+)\/reference-copy\/([^/]+)$/);
     if (projectReferenceCopyMatch) {
@@ -772,12 +668,6 @@ const Router = {
     if (path === '/event-types') {
       AccessControlService.require(params, 'EVENT_TYPE_MANAGE');
       return EventTypeService.create(body, params);
-    }
-
-    const eventTypeProcurementMatch = path.match(/^\/event-types\/([^/]+)\/procurement$/);
-    if (eventTypeProcurementMatch) {
-      AccessControlService.require(params, 'EVENT_TYPE_MANAGE');
-      return ProcurementEventIntegrationService.save(eventTypeProcurementMatch[1], body, params);
     }
 
     if (path === '/events') {
@@ -904,12 +794,6 @@ const Router = {
     if (informationTypeUpdateMatch) {
       AccessControlService.require(params, 'SYSTEM_SETTINGS');
       return InformationTypeService.update(decodeURIComponent(informationTypeUpdateMatch[1]), body, params);
-    }
-
-    const materialSpecUpdateMatch = path.match(/^\/material-specifications\/([^/]+)$/);
-    if (materialSpecUpdateMatch) {
-      AccessControlService.require(params, 'PROJECT_EDIT');
-      return MaterialPlanningService.reviseSpecification(materialSpecUpdateMatch[1], body, params);
     }
 
     const projectUpdateMatch = path.match(/^\/projects\/([^/]+)$/);
