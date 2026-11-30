@@ -53,7 +53,7 @@ const ReportService = {
       const status = String(event.Status || '').trim().toUpperCase();
       return status !== 'VOID' && status !== 'CANCELLED' && status !== 'CANCELED';
     });
-
+    return Response.success({ project: project, events: events });
   },
 
 
