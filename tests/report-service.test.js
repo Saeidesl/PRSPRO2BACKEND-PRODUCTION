@@ -19,20 +19,6 @@ function loadReportService(overrides) {
       { ID: 'E2', TenantID: 'T1', ProjectID: 'P1', Status: 'VOID', EventTypeName: 'Voided event' },
       { ID: 'E3', TenantID: 'T1', ProjectID: 'P1', Status: 'CANCELLED', EventTypeName: 'Cancelled event' }
     ],
-    procurement: {
-      needs: [
-        { ID: 'N1', ProjectID: 'P1', ItemName: 'Fabric' },
-        { ID: 'N2', ProjectID: 'P3', ItemName: 'Other project fabric' }
-      ],
-      orders: [
-        { ID: 'O1', ProjectID: 'P1', Status: 'ORDERED', Items: [{ ID: 'I1', ProjectID: 'P1', ItemName: 'Fabric' }] },
-        { ID: 'O2', ProjectID: 'P3', Status: 'ORDERED', Items: [{ ID: 'I2', ProjectID: 'P3', ItemName: 'Other fabric' }] }
-      ],
-      calculations: [
-        { ID: 'C1', ProjectID: 'P1', MaterialSpecName: 'Fabric', CalculatedQuantity: 100 },
-        { ID: 'C2', ProjectID: 'P3', MaterialSpecName: 'Other fabric', CalculatedQuantity: 200 }
-      ]
-    }
   }, overrides || {});
 
   const context = {
