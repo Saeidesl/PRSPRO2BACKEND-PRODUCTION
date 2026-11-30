@@ -154,7 +154,7 @@ var PerformanceDiagnostics = {
     if (!current) return null;
 
     current.elapsedMs = Number(elapsedMs) || (Date.now() - current.startedAt);
-    current.type = 'PROCUREMENT_ENDPOINT_TIMING';
+    current.type = 'APPLICATION_ENDPOINT_TIMING';
     this._active = null;
 
     if (this._loggingEnabled_()) {
@@ -164,7 +164,7 @@ var PerformanceDiagnostics = {
       try {
         this._writeSummaryToSheet_(current);
       } catch (error) {
-        // Diagnostic failures must never fail a user-facing procurement request.
+        // Diagnostic failures must never fail a user-facing application request.
         try {
           if (typeof console !== 'undefined' && console.error) {
             console.error('PERFORMANCE_DIAGNOSTICS_PERSIST_FAILED: ' + String(error && error.message || error));
