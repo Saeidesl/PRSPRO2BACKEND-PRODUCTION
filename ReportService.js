@@ -54,58 +54,6 @@ const ReportService = {
       return status !== 'VOID' && status !== 'CANCELLED' && status !== 'CANCELED';
     });
 
-    let procurement = { needs: [], orders: [], calculations: [] };
-    if (typeof ProcurementService !== 'undefined' &&
-        ProcurementService && typeof ProcurementService.reports === 'function') {
-      const procurementPayload = this._unwrapResponse_(ProcurementService.reports(params || {})) || {};
-      const allNeeds = Array.isArray(procurementPayload.needs) ? procurementPayload.needs : [];
-      const allOrders = Array.isArray(procurementPayload.orders) ? procurementPayload.orders : [];
-      const allCalculations = Array.isArray(procurementPayload.calculations) ? procurementPayload.calculations : [];
-      procurement.calculations = allCalculations.filter(function(row) {
-        return String(row.ProjectID || '') === String(projectId);
-      });
-      procurement.needs = allNeeds.filter(function(need) {
-        return String(need.ProjectID || '') === String(projectId);
-      });
-      procurement.orders = allOrders.map(function(order) {
-        const ids = Array.isArray(order.ProjectIDs) ? order.ProjectIDs.map(String) : [];
-        if (!ids.length && order.ProjectID) ids.push(String(order.ProjectID));
-        const matchingItems = (Array.isArray(order.Items) ? order.Items : []).filter(function(item) {
-          const itemIds = Array.isArray(item.ProjectIDs) ? item.ProjectIDs.map(String) : [];
-          if (!itemIds.length && item.ProjectID) itemIds.push(String(item.ProjectID));
-          return itemIds.indexOf(String(projectId)) !== -1 ||
-            (!itemIds.length && String(order.ProjectID || '') === String(projectId));
-        });
-        const belongsToProject = ids.indexOf(String(projectId)) !== -1 ||
-          matchingItems.length > 0 ||
-          String(order.ProjectID || '') === String(projectId);
-        if (!belongsToProject) return null;
-        const copy = Object.assign({}, order);
-        copy.Items = matchingItems;
-        return copy;
-      }).filter(Boolean);
-    }
-
-    return Response.success({
-      project: {
-        ID: project.ID,
-        ProjectCode: project.ProjectCode || project.Code || '',
-        Title: project.Title || project.Name || '',
-        Quantity: project.Quantity !== undefined ? project.Quantity : (project.TotalQuantity || ''),
-        Status: project.Status || '',
-        WorkflowID: project.WorkflowID || '',
-        WorkflowVersion: project.WorkflowVersion || '',
-        CurrentStepID: project.CurrentStepID || '',
-        CurrentStepStatus: project.CurrentStepStatus || '',
-        CreatedAt: project.CreatedAt || '',
-        UpdatedAt: project.UpdatedAt || '',
-        Description: project.Description || '',
-        ColorSizeJSON: project.ColorSizeJSON || ''
-      },
-      events: events,
-      procurement: procurement,
-      generatedAt: new Date().toISOString()
-    });
   },
 
 
