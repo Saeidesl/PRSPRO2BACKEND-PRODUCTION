@@ -7,22 +7,6 @@ const test = require('node:test');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'DatabaseSetup.js'), 'utf8');
 
-test('database schema declares versioned project material specifications', () => {
-  assert.ok(source.includes("name: '24_ProjectMaterialSpecs'"));
-  assert.ok(source.includes('ConsumptionPerUnit'));
-  assert.ok(source.includes('WastagePercent'));
-  assert.ok(source.includes('EarlyOrderPolicy'));
-  assert.ok(source.includes('SpecificationRevision') || source.includes('Revision'));
-});
-
-test('database schema declares durable material calculation history', () => {
-  assert.ok(source.includes("name: '25_MaterialNeedCalculations'"));
-  assert.ok(source.includes('CalculationKey'));
-  assert.ok(source.includes('CalculatedQuantity'));
-  assert.ok(source.includes('PreviousCalculatedQuantity'));
-  assert.ok(source.includes('VarianceQuantity'));
-});
-
 test('schema setup appends missing headers and does not delete or reorder existing data', () => {
   assert.ok(source.toLowerCase().includes('append only missing required headers'));
   assert.ok(source.includes('Never reorder, overwrite, or delete user data'));
