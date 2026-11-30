@@ -19,20 +19,6 @@ function loadReportService(overrides) {
       { ID: 'E2', TenantID: 'T1', ProjectID: 'P1', Status: 'VOID', EventTypeName: 'Voided event' },
       { ID: 'E3', TenantID: 'T1', ProjectID: 'P1', Status: 'CANCELLED', EventTypeName: 'Cancelled event' }
     ],
-    procurement: {
-      needs: [
-        { ID: 'N1', ProjectID: 'P1', ItemName: 'Fabric' },
-        { ID: 'N2', ProjectID: 'P3', ItemName: 'Other project fabric' }
-      ],
-      orders: [
-        { ID: 'O1', ProjectID: 'P1', Status: 'ORDERED', Items: [{ ID: 'I1', ProjectID: 'P1', ItemName: 'Fabric' }] },
-        { ID: 'O2', ProjectID: 'P3', Status: 'ORDERED', Items: [{ ID: 'I2', ProjectID: 'P3', ItemName: 'Other fabric' }] }
-      ],
-      calculations: [
-        { ID: 'C1', ProjectID: 'P1', MaterialSpecName: 'Fabric', CalculatedQuantity: 100 },
-        { ID: 'C2', ProjectID: 'P3', MaterialSpecName: 'Other fabric', CalculatedQuantity: 200 }
-      ]
-    }
   }, overrides || {});
 
   const context = {
@@ -49,9 +35,6 @@ function loadReportService(overrides) {
     },
     EventService: {
       listByProject: () => ({ success: true, data: fixtures.events })
-    },
-    ProcurementService: {
-      reports: () => ({ success: true, data: fixtures.procurement })
     },
     Response: { success: (data) => ({ success: true, data }) },
     ErrorHandler: { create: (_code, message) => new Error(message) },
@@ -76,15 +59,12 @@ test('listReportProjects scopes results to the current tenant and visible projec
   assert.equal(result.data.total, 1);
 });
 
-test('projectReport excludes void/cancelled events and scopes procurement to the selected project', () => {
+test('projectReport excludes void and cancelled events', () => {
   const { service } = loadReportService();
   const result = service.projectReport('P1', {});
   assert.equal(result.success, true);
   assert.equal(result.data.project.ID, 'P1');
   assert.deepEqual(Array.from(result.data.events, (event) => event.ID), ['E1']);
-  assert.deepEqual(Array.from(result.data.procurement.needs, (need) => need.ID), ['N1']);
-  assert.deepEqual(Array.from(result.data.procurement.orders, (order) => order.ID), ['O1']);
-  assert.deepEqual(Array.from(result.data.procurement.calculations, (row) => row.ID), ['C1']);
 });
 
 test('projectReport does not expose projects from another tenant', () => {
