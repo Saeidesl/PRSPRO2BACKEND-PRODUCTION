@@ -93,11 +93,11 @@ test('amendment preserves the current project code when the saved form still con
 });
 
 
-test('event creation exposes separate persistence outcomes for reusable forms and central information',()=>{
+test('event creation exposes persistence outcomes without retired procurement integration',()=>{
   const event=read('EventService.js');
   const forms=read('FormService.js');
   assert.match(event,/formPersistence: formPersistence/);
-  assert.match(event,/procurementIntegration: procurementIntegration/);
+  assert.doesNotMatch(event,/procurementIntegration|PROCUREMENT_INTEGRATION/);
   assert.match(event,/centralInformation: centralInformation/);
   assert.match(forms,/centralInformationCount/);
   assert.match(forms,/responseCount: responseCount/);
