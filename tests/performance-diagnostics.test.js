@@ -131,9 +131,9 @@ test('uses the database repository spreadsheet when Apps Script has no active sp
 
 test('disabled performance logging emits no console output or spreadsheet writes', () => {
   const diagnostics = loadDiagnostics();
-  diagnostics.beginRequest('/procurement/needs');
+  diagnostics.beginRequest('/projects');
   const summary = diagnostics.finishRequest(4);
-  assert.equal(summary.type, 'PROCUREMENT_ENDPOINT_TIMING');
+  assert.equal(summary.type, 'APPLICATION_ENDPOINT_TIMING');
 });
 
 
