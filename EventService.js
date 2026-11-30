@@ -1006,7 +1006,7 @@ const EventService = {
       throw ErrorHandler.create(Constants.ERROR.UNAUTHORIZED, 'نشست کاربر معتبر نیست.');
     }
 
-    // Use a user-scoped lock: procurement integration may itself acquire the script lock.
+    // Use a user-scoped lock to protect event idempotency.
     const lock = LockService.getUserLock();
     lock.waitLock(30000);
     try {
@@ -1048,8 +1048,7 @@ const EventService = {
             updatedCount: 0,
             projectCodeUpdated: false
           },
-          procurementIntegration: { status: 'ALREADY_PROCESSED' },
-          idempotentReplay: true
+            idempotentReplay: true
         }, { message: 'این درخواست قبلاً ثبت شده است؛ از ایجاد رویداد تکراری جلوگیری شد.' });
       }
       return this._createUnlocked_(Object.assign({}, event, { IdempotencyKey: key }), requestParams);
@@ -1485,7 +1484,6 @@ const EventService = {
         project: updatedProject,
         formPersistence: formPersistence,
         centralInformation: centralInformation,
-        procurementIntegration: procurementIntegration
       },
       {
         message: workflowMoved
@@ -1711,38 +1709,7 @@ const EventService = {
       Reason: reason
     });
 
-    var materialNeedsReview = { status: 'NOT_APPLICABLE' };
-    if (event.ProjectID && typeof MaterialPlanningService !== 'undefined' &&
-        typeof MaterialPlanningService.markEventVoided === 'function') {
-      try {
-        materialNeedsReview = MaterialPlanningService.markEventVoided(id, params || {});
-      } catch (materialReviewError) {
-        materialNeedsReview = {
-          status: 'FAILED',
-          message: String(materialReviewError && materialReviewError.message || materialReviewError)
-        };
-        AuditService.log({
-          TenantID: user.TenantID, UserID: user.ID,
-          Action: 'MATERIAL_NEEDS_RECONCILIATION_FAILED',
-          EntityType: 'EVENT', EntityID: id, NewData: materialNeedsReview,
-          Reason: 'رویداد باطل شد اما وضعیت نیازهای ملزومات باید دستی بازبینی شود.'
-        });
-      }
-    }
-
-    return Response.success(
-      {
-        event: updated,
-        project: restoredProject,
-        projectRestored: hasExpectedChanges && hasPreviousSnapshot,
-        materialNeedsReview: materialNeedsReview
-      },
-      {
-        message: hasExpectedChanges && hasPreviousSnapshot
-          ? 'رویداد باطل شد و وضعیت قبلی پروژه بازگردانده شد.'
-          : 'رویداد با موفقیت باطل شد.'
-      }
-    );
+    return Response.success({ event: updated, project: restoredProject, projectRestored: hasExpectedChanges && hasPreviousSnapshot }, { message: hasExpectedChanges && hasPreviousSnapshot ? 'رویداد باطل شد و وضعیت قبلی پروژه بازگردانده شد.' : 'رویداد با موفقیت باطل شد.' });
   },
 
 
