@@ -77,6 +77,7 @@ test('changed backend sources pass JavaScript syntax parsing', () => {
     'DatabaseSetup.js',
     'EventRepository.js',
     'EventService.js',
+    'ProjectService.js',
     'GoogleSheetsRepository.js',
     'Router.js',
     'WorkflowStepEventRuleRepository.js',
@@ -94,4 +95,13 @@ test('SYS_ADMIN can register events on drafts and bypass current workflow eligib
   assert.match(service, /if \(!isAdmin\) \{[\s\S]*?EventService\._validateWorkflowEvent_\(freshProject, eventType, user\.TenantID\)/);
   assert.match(service, /projectStatus === 'DELETED' \|\| projectStatus === 'VOID'/);
   assert.match(service, /this\._checkProjectAvailability_\(project, user\)/);
+});
+
+
+test('event project picker includes completed and draft projects but excludes deleted and void projects', () => {
+  const projects = read('ProjectService.js');
+  assert.match(projects, /const selectableProjects = tenantProjects\.filter/);
+  assert.match(projects, /status !== 'DELETED' && status !== 'VOID'/);
+  assert.match(projects, /project\.IsDeleted !== true/);
+  assert.match(projects, /RecordState: project\.RecordState \|\| 'ACTIVE'/);
 });
