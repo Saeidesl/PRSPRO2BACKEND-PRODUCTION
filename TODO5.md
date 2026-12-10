@@ -13,6 +13,8 @@
 
 ## 📋 Macro-Task Queue & Implementation Log
 - [x] Task 1 — Discovery & Planning: مخازن عملیاتی و شاخه main، TODO5.md و ARCHITECTURE.md بررسی شد؛ مسیرهای ثبت رویداد، کنترل workflow، picker پروژه و تست‌های موجود شناسایی شدند.
-- [ ] Task 2 — Backend administrative event authorization (IN PROGRESS): معافیت محدود SYS_ADMIN از قواعد مرحله و AllowOnDraft؛ حفظ tenant/project access، اعتبارسنجی و idempotency؛ جلوگیری از ثبت روی پروژه DELETED/VOID.
-- [ ] Task 3 — Frontend project/event selection: نمایش همه پروژه‌های مجاز SYS_ADMIN شامل پیش‌نویس، فعال و تکمیل‌شده؛ فعال نگه‌داشتن انواع رویداد مستقل از workflow برای مدیر.
-- [ ] Task 4 — Integration, regression & delivery: تست‌های خودکار، بررسی سازگاری و CI؛ آماده‌سازی PRها و گزارش وضعیت انتشار بدون ادعای deploy تأییدنشده.
+- [x] Task 2 — Backend administrative event authorization
+  - *Log:* EventService.js در _createUnlocked_ برای SYS_ADMIN محدودیت _validateWorkflowEvent_ و AllowOnDraft را در هر دو اعتبارسنجی اولیه و revalidation داخل قفل کنار می‌گذارد؛ کنترل TenantID، دسترسی پروژه، نوع رویداد فعال، اجراکننده، واحد، فرم، idempotency و ذخیره‌سازی حفظ شده‌اند. پروژه‌های دارای Status برابر DELETED/VOID یا IsDeleted=true رد می‌شوند. در ProjectService.js:list و projection view=event-picker پروژه‌های حذف/باطل از فهرست انتخاب حذف می‌شوند.
+- [x] Task 3 — Frontend project/event selection
+  - *Log:* js/modules/events.js در refreshEventTypeOptions و handler تغییر نوع رویداد، برای SYS_ADMIN محدودیت workflow و AllowOnDraft را در رابط کاربری اعمال نمی‌کند. انتخاب پروژه و فرم پویا و APIهای فعلی بدون مسیر موازی حفظ شده‌اند.
+- [ ] Task 4 — Integration, regression & delivery (IN PROGRESS): اجرای/بررسی CI، بازبینی تغییرات دو مخزن، آماده‌سازی PRها و تأیید هم‌خوانی نسخه‌ها؛ هیچ deployment عملیاتی تا تأیید جداگانه انجام نمی‌شود.
