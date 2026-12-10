@@ -1123,11 +1123,19 @@ const EventService = {
           'پروژه مورد نظر پیدا نشد.'
         );
       }
+      const projectStatus = String(project.Status || '').trim().toUpperCase();
+      if (projectStatus === 'DELETED' || projectStatus === 'VOID' ||
+          project.IsDeleted === true || String(project.IsDeleted || '').toLowerCase() === 'true') {
+        throw ErrorHandler.create(Constants.ERROR.INVALID_STATUS, 'ثبت رویداد برای پروژه حذف‌شده یا باطل‌شده امکان‌پذیر نیست.');
+      }
       this._checkProjectAvailability_(project, user);
-      this._validateWorkflowEvent_(project, eventType, user.TenantID);
-      if (String(project.RecordState || 'ACTIVE').toUpperCase() === 'DRAFT' &&
-          !EventTypeService._toBoolean_(eventType.AllowOnDraft)) {
-        throw ErrorHandler.create(Constants.ERROR.INVALID_STATUS, 'این نوع رویداد برای ثبت روی پیش‌نویس مجاز نشده است.');
+      // SYS_ADMIN can register administrative events regardless of workflow stage.
+      if (!isAdmin) {
+        this._validateWorkflowEvent_(project, eventType, user.TenantID);
+        if (String(project.RecordState || 'ACTIVE').toUpperCase() === 'DRAFT' &&
+            !EventTypeService._toBoolean_(eventType.AllowOnDraft)) {
+          throw ErrorHandler.create(Constants.ERROR.INVALID_STATUS, 'این نوع رویداد برای ثبت روی پیش‌نویس مجاز نشده است.');
+        }
       }
     }
 
@@ -1353,7 +1361,9 @@ const EventService = {
         throw ErrorHandler.create(Constants.ERROR.INVALID_STATUS, 'مرحله پروژه هنگام ثبت تغییر کرده است؛ اطلاعات را تازه‌سازی کنید.');
       }
       EventService._checkProjectAvailability_(freshProject, user);
-      EventService._validateWorkflowEvent_(freshProject, eventType, user.TenantID);
+      if (!isAdmin) {
+        EventService._validateWorkflowEvent_(freshProject, eventType, user.TenantID);
+      }
     } : null);
     const workflowProgressAfter = project
       ? this._getWorkflowRuleProgress_(project, user.TenantID)
