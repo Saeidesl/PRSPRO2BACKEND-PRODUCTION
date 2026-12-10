@@ -357,6 +357,43 @@ const ProjectService = {
       });
     };
 
+    // The tracking dashboard needs only the fields required to answer:
+    // current project stage/status and the project's recent activity timestamp.
+    // Do not load dynamic card information for this view; that projection reads
+    // all project-information rows and is unnecessary for project tracking.
+    if (String((params || {}).view || '').toLowerCase() === 'tracking') {
+      return Response.success(tenantProjects.map(function(project) {
+        const enriched = enrichProjectStatuses(project);
+        return {
+          ID: project.ID,
+          ProjectCode: project.ProjectCode || '',
+          Title: project.Title || '',
+          Name: project.Name || '',
+          ProjectName: project.ProjectName || '',
+          RecordState: project.RecordState || 'ACTIVE',
+          WorkflowID: project.WorkflowID || '',
+          CurrentStepID: project.CurrentStepID || '',
+          CurrentStepName: enriched.CurrentStepName,
+          WorkflowStepName: project.WorkflowStepName || '',
+          CurrentStepStatus: project.CurrentStepStatus || '',
+          Status: project.Status || '',
+          OverallStatusName: enriched.OverallStatusName,
+          Quantity: project.Quantity || '',
+          TotalQuantity: project.TotalQuantity || '',
+          ProjectQuantity: project.ProjectQuantity || '',
+          CreatedAt: project.CreatedAt || '',
+          UpdatedAt: project.UpdatedAt || '',
+          CreatedBy: project.CreatedBy || '',
+          CurrentDepartmentID: project.CurrentDepartmentID || '',
+          CurrentDepartmentName: project.CurrentDepartmentName || '',
+          DepartmentID: project.DepartmentID || '',
+          DepartmentName: project.DepartmentName || '',
+          CurrentUnitName: project.CurrentUnitName || '',
+          UnitName: project.UnitName || ''
+        };
+      }));
+    }
+
     // The event form needs only project identity and workflow eligibility.
     // Avoid building the full CardInformation projection for this read-only picker.
     if (String((params || {}).view || '').toLowerCase() === 'event-picker') {
