@@ -360,7 +360,12 @@ const ProjectService = {
     // The event form needs only project identity and workflow eligibility.
     // Avoid building the full CardInformation projection for this read-only picker.
     if (String((params || {}).view || '').toLowerCase() === 'event-picker') {
-      return Response.success(tenantProjects.map(function(project) {
+      const selectableProjects = tenantProjects.filter(function(project) {
+        const status = String(project.Status || '').trim().toUpperCase();
+        return status !== 'DELETED' && status !== 'VOID' &&
+          project.IsDeleted !== true && String(project.IsDeleted || '').toLowerCase() !== 'true';
+      });
+      return Response.success(selectableProjects.map(function(project) {
         return enrichProjectStatuses({
           ID: project.ID,
           ProjectCode: project.ProjectCode || '',
