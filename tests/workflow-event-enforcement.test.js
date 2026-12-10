@@ -85,3 +85,13 @@ test('changed backend sources pass JavaScript syntax parsing', () => {
     assert.doesNotThrow(() => new vm.Script(read(file), { filename: file }), file);
   });
 });
+
+
+test('SYS_ADMIN can register events on drafts and bypass current workflow eligibility only', () => {
+  const service = read('EventService.js');
+  assert.match(service, /if \(!isAdmin\) \{[\s\S]*?this\._validateWorkflowEvent_\(project, eventType, user\.TenantID\)/);
+  assert.match(service, /if \(!isAdmin\) \{[\s\S]*?AllowOnDraft/);
+  assert.match(service, /if \(!isAdmin\) \{[\s\S]*?EventService\._validateWorkflowEvent_\(freshProject, eventType, user\.TenantID\)/);
+  assert.match(service, /projectStatus === 'DELETED' \|\| projectStatus === 'VOID'/);
+  assert.match(service, /this\._checkProjectAvailability_\(project, user\)/);
+});
